@@ -1,0 +1,56 @@
+{
+  "client": "Thunder Client",
+  "collectionName": "P1 - Ecommerce Microsserviços",
+  "requests": [
+    {
+      "name": "1. Criar Produto (Porta 8001)",
+      "url": "http://127.0.0.1:8001/products",
+      "method": "POST",
+      "body": {
+        "type": "json",
+        "raw": "{\n  \"nome\": \"Teclado Mecânico RGB\",\n  \"preco\": 250.0\n}"
+      }
+    },
+    {
+      "name": "2. Criar Usuário (Porta 8002)",
+      "url": "http://127.0.0.1:8002/users",
+      "method": "POST",
+      "body": {
+        "type": "json",
+        "raw": "{\n  \"nome\": \"Pedro Serradilha\",\n  \"email\": \"pedro@ifsp.edu.br\"\n}"
+      }
+    },
+    {
+      "name": "3. Abastecer Estoque (Porta 8003)",
+      "url": "http://127.0.0.1:8003/inventory",
+      "method": "POST",
+      "body": {
+        "type": "json",
+        "raw": "{\n  \"produto_id\": 1,\n  \"quantidade\": 50\n}"
+      }
+    },
+    {
+      "name": "4. Processar Pagamento Isolado (Porta 8004)",
+      "url": "http://127.0.0.1:8004/payments",
+      "method": "POST",
+      "body": {
+        "type": "json",
+        "raw": "{\n  \"valor\": 250.0\n}"
+      }
+    },
+    {
+      "name": "5. Criar Pedido - Fluxo Coordenado (Porta 8000)",
+      "url": "http://127.0.0.1:8000/orders",
+      "method": "POST",
+      "body": {
+        "type": "json",
+        "raw": "{\n  \"usuario_id\": 1,\n  \"item\": {\n    \"produto_id\": 1,\n    \"quantidade\": 1\n  }\n}"
+      }
+    },
+    {
+      "name": "6. Consultar Status do Pedido (Porta 8000)",
+      "url": "http://127.0.0.1:8000/orders",
+      "method": "GET"
+    }
+  ]
+}

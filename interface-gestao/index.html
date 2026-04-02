@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="UTF-8">
+    <title>E-commerce Admin - Microsserviços IFSP</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f4f7f6;
+            margin: 0;
+            display: flex;
+            height: 100vh;
+        }
+
+        .sidebar {
+            width: 350px;
+            background: #2c3e50;
+            color: white;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .main-content {
+            flex-grow: 1;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .card {
+            background: white;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            color: #333;
+        }
+
+        h2,
+        h3 {
+            margin-top: 0;
+        }
+
+        button {
+            cursor: pointer;
+            padding: 10px;
+            border: none;
+            border-radius: 4px;
+            background: #3498db;
+            color: white;
+            font-weight: bold;
+            transition: 0.3s;
+            width: 100%;
+            margin-bottom: 5px;
+        }
+
+        button:hover {
+            background: #2980b9;
+        }
+
+        .btn-success {
+            background: #27ae60;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            background: white;
+        }
+
+        th,
+        td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+            font-size: 0.9em;
+        }
+
+        th {
+            background-color: #ecf0f1;
+        }
+
+        .status-PAGO {
+            color: green;
+            font-weight: bold;
+        }
+
+        .status-CANCELADO {
+            color: red;
+            font-weight: bold;
+        }
+
+        #console {
+            background: #000;
+            color: #00ff00;
+            padding: 15px;
+            font-family: monospace;
+            border-radius: 5px;
+            height: 150px;
+            overflow-y: auto;
+            margin-top: 20px;
+            font-size: 0.85em;
+        }
+
+        .status-APROVADO {
+            color: #27ae60;
+            font-weight: bold;
+        }
+
+        .status-RECUSADO {
+            color: #e74c3c;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="sidebar">
+        <h2>🚀 Dashboard E-commerce</h2>
+
+        <div class="card">
+            <h3>1. Setup Rápido</h3>
+            <p><small>Cria Usuário 1, Produto 1 e Estoque 100 para testes rápidos.</small></p>
+            <button class="btn-success" onclick="setupSimples()">EXECUTAR SETUP INICIAL</button>
+        </div>
+
+        <div class="card">
+            <h3>2. Inserção Manual</h3>
+            <small>Simula o POST do Thunder Client</small>
+            <hr>
+            <label>Serviço:</label>
+            <select id="servicoDestino" style="width: 100%; margin-bottom: 10px;">
+                <option value="8002/users">Usuário (8002)</option>
+                <option value="8001/products">Produto (8001)</option>
+                <option value="8003/inventory">Estoque (8003)</option>
+            </select>
+
+            <div id="campos-dinamicos">
+                <input type="text" id="campo1" placeholder="Nome / Produto ID" style="width: 90%; margin-bottom: 5px;">
+                <input type="text" id="campo2" placeholder="Email / Preço / Qtd"
+                    style="width: 90%; margin-bottom: 5px;">
+            </div>
+
+            <button class="btn-success" onclick="executarPostManual()">ENVIAR POST MANUAL</button>
+        </div>
+
+        <div class="card">
+            <h3>3. Realizar Pedido</h3>
+            <p>User ID: <input type="number" id="userId" value="1" style="width: 40px;"></p>
+            <p>Prod ID: <input type="number" id="prodId" value="1" style="width: 40px;"></p>
+            <p>Qtd: <input type="number" id="qtd" value="1" style="width: 40px;"></p>
+            <button onclick="fazerPedido()">FINALIZAR COMPRA</butto>
+        </div>
+
+        <div id="console">> Aguardando comandos...</div>
+    </div>
+
+    <div class="main-content">
+        <h2>📊 Monitoramento de Bancos Isolados</h2>
+        <button style="width: auto; margin-bottom: 20px;" onclick="atualizarTudo()">🔄 ATUALIZAR TODOS OS DADOS</button>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+            <div class="card">
+                <h3>👥 Usuários (Porta 8002)</h3>
+                <table id="tab-usuarios">
+                    <tr>
+                        <th>ID</th>
+                        <th>Nome</th>
+                        <th>Email</th>
+                    </tr>
+                </table>
+            </div>
+            <div class="card">
+                <h3>📦 Catálogo (Porta 8001)</h3>
+                <table id="tab-produtos">
+                    <tr>
+                        <th>ID</th>
+                        <th>Produto</th>
+                        <th>Preço</th>
+                    </tr>
+                </table>
+            </div>
+            <div class="card">
+                <h3>📉 Estoque (Porta 8003)</h3>
+                <table id="tab-estoque">
+                    <tr>
+                        <th>Produto ID</th>
+                        <th>Quantidade</th>
+                    </tr>
+                </table>
+            </div>
+            <div class="card">
+                <h3>📝 Pedidos Realizados (Porta 8000)</h3>
+                <table id="tab-pedidos">
+                    <tr>
+                        <th>ID</th>
+                        <th>User</th>
+                        <th>Total</th>
+                        <th>Status</th>
+                    </tr>
+                </table>
+            </div>
+            <div class="card">
+                <h3>💳 Histórico de Pagamentos (Porta 8004)</h3>
+                <table id="tab-pagamentos">
+                    <tr>
+                        <th>ID</th>
+                        <th>Valor</th>
+                        <th>Status</th>
+                        <th>Data/Hora</th>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const logger = document.getElementById('console');
+        function log(msg) { logger.innerHTML += `> ${msg}<br>`; logger.scrollTop = logger.scrollHeight; }
+
+        async function setupSimples() {
+            log("Configurando ambiente de teste...");
+            try {
+                // Usuário (8002)
+                await fetch('http://127.0.0.1:8002/users', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nome: "Pedro Serradilha", email: "pedro@ifsp.edu.br" }) });
+                // Produto (8001)
+                await fetch('http://127.0.0.1:8001/products', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nome: "Teclado Mecânico", preco: 150.0 }) });
+                // Estoque (8003)
+                await fetch('http://127.0.0.1:8003/inventory', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ produto_id: 1, quantidade: 100 }) });
+                log("✅ Setup concluído. Dados inseridos nos bancos.");
+                atualizarTudo();
+            } catch (e) { log("❌ Erro no setup. Verifique as portas."); }
+        }
+
+        async function atualizarTudo() {
+            log("Sincronizando dados dos microsserviços...");
+
+            // Buscar Usuários
+            fetch('http://127.0.0.1:8002/users').then(r => r.json()).then(d => popularTabela('tab-usuarios', d.usuarios, ['id', 'nome', 'email']));
+
+            // Buscar Produtos
+            fetch('http://127.0.0.1:8001/products').then(r => r.json()).then(d => popularTabela('tab-produtos', d.produtos, ['id', 'nome', 'preco']));
+
+            // Buscar Estoque (busca o ID 1 por padrão para teste)
+            //fetch('http://127.0.0.1:8003/inventory/1').then(r => r.json()).then(d => popularTabela('tab-estoque', [d], ['produto_id', 'quantidade'])).catch(() => { });
+            // Buscar TODO o estoque (Porta 8003)
+
+            fetch('http://127.0.0.1:8003/inventory')
+                .then(r => r.json())
+                .then(d => {
+                    // Agora passamos d.estoque (que é a lista vinda do novo endpoint)
+                    popularTabela('tab-estoque', d.estoque, ['produto_id', 'quantidade']);
+                })
+                .catch(e => console.log("Estoque ainda vazio ou serviço offline"));
+
+            // Buscar Pedidos
+            fetch('http://127.0.0.1:8000/orders').then(r => r.json()).then(d => popularTabela('tab-pedidos', d.pedidos, ['id', 'usuario_id', 'valor_total', 'status']));
+
+            // Buscar Histórico de Pagamentos (Porta 8004)
+            fetch('http://127.0.0.1:8004/payments')
+                .then(r => r.json())
+                .then(d => {
+                    // Popula a tabela usando o campo 'pagamentos' que criamos no Python
+                    popularTabela('tab-pagamentos', d.pagamentos, ['id', 'valor', 'status', 'data']);
+                })
+                .catch(e => console.log("Serviço de Pagamento offline ou sem dados"));
+        }
+
+        function popularTabela(id, lista, campos) {
+            const tab = document.getElementById(id);
+            const header = tab.rows[0].innerHTML;
+            tab.innerHTML = `<tr>${header}</tr>`;
+            if (!lista) return;
+            lista.forEach(item => {
+                let row = tab.insertRow();
+                campos.forEach(c => {
+                    let cell = row.insertCell();
+                    cell.innerHTML = item[c];
+                    if (c === 'status') cell.className = `status-${item[c]}`;
+                });
+            });
+        }
+
+        async function fazerPedido() {
+            // 1. Captura os valores que eu digitei nos campos
+            const uId = document.getElementById('userId').value; // ID do Usuário
+            const pId = document.getElementById('prodId').value; // ID do Produto
+            const qtd = document.getElementById('qtd').value;    // Quantidade
+
+            log(`Solicitando ${qtd} unidades do Produto ${pId} para o Usuário ${uId}...`);
+
+            try {
+                const res = await fetch('http://127.0.0.1:8000/orders', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        usuario_id: parseInt(uId), // Envia o ID digitado
+                        item: {
+                            produto_id: parseInt(pId), // Envia o Produto digitado
+                            quantidade: parseInt(qtd)
+                        }
+                    })
+                });
+
+                const data = await res.json();
+
+                if (res.status === 400) {
+                    log(`<span style="color: #ff4444;">⚠️ ERRO: ${data.detail}</span>`);
+                } else if (res.ok) {
+                    log(`✅ Sucesso! Pedido ${data.pedido_id} gerado com status: ${data.status}`);
+                } else {
+                    log(`❌ Erro ${res.status}: ${data.detail || 'Falha no processamento'}`);
+                }
+
+                atualizarTudo(); // Atualiza as tabelas para ver a baixa no estoque
+            } catch (e) {
+                log("❌ Erro de conexão: O Serviço de Pedidos (8000) está ligado?");
+            }
+        }
+
+        async function executarPostManual() {
+            const destino = document.getElementById('servicoDestino').value; // Ex: "8002/users"
+            const val1 = document.getElementById('campo1').value;
+            const val2 = document.getElementById('campo2').value;
+
+            let corpo = {};
+
+            // Define o JSON com base no serviço selecionado para bater com os modelos Pydantic 
+            if (destino.includes("users")) {
+                corpo = { nome: val1, email: val2 };
+            } else if (destino.includes("products")) {
+                corpo = { nome: val1, preco: parseFloat(val2) };
+            } else if (destino.includes("inventory")) {
+                corpo = { produto_id: parseInt(val1), quantidade: parseInt(val2) };
+            }
+
+            log(`Enviando POST manual para http://127.0.0.1:${destino}...`);
+
+            try {
+                const res = await fetch(`http://127.0.0.1:${destino}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(corpo)
+                });
+
+                const data = await res.json();
+                if (res.ok) {
+                    log(`✅ Inserção realizada com sucesso!`);
+                    atualizarTudo();
+                } else {
+                    log(`❌ Erro: ${data.detail || 'Falha na inserção'}`);
+                }
+            } catch (e) {
+                log("❌ Erve: Conexão recusada. O serviço está ligado?");
+            }
+        }
+
+        // Atualiza ao abrir
+        window.onload = atualizarTudo;
+    </script>
+</body>
+
+</html>
