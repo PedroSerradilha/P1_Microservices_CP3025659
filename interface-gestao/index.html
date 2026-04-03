@@ -223,15 +223,38 @@
         async function setupSimples() {
             log("Configurando ambiente de teste...");
             try {
-                // Usuário (8002)
-                await fetch('http://127.0.0.1:8002/users', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nome: "Pedro Serradilha", email: "pedro@ifsp.edu.br" }) });
+                // Criamos um sufixo baseado no tempo atual para garantir um e-mail único
+                const timestamp = Date.now();
+                const emailDinamico = `pedro${timestamp}@ifsp.edu.br`;
+
+                // Usuário (8002) - Agora com e-mail dinâmico
+                await fetch('http://127.0.0.1:8002/users', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ nome: "Pedro Serradilha", email: emailDinamico })
+                });
+
                 // Produto (8001)
-                await fetch('http://127.0.0.1:8001/products', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nome: "Teclado Mecânico", preco: 150.0 }) });
+                await fetch('http://127.0.0.1:8001/products', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ nome: "Teclado Mecânico", preco: 150.0 })
+                });
+
                 // Estoque (8003)
-                await fetch('http://127.0.0.1:8003/inventory', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ produto_id: 1, quantidade: 100 }) });
+                // DICA: Como o ID do produto pode mudar se você resetar o banco, 
+                // o ideal é garantir que o produto_id aqui corresponda ao que você acabou de criar.
+                await fetch('http://127.0.0.1:8003/inventory', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ produto_id: 1, quantidade: 100 })
+                });
+
                 log("✅ Setup concluído. Dados inseridos nos bancos.");
                 atualizarTudo();
-            } catch (e) { log("❌ Erro no setup. Verifique as portas."); }
+            } catch (e) {
+                log("❌ Erro no setup. Verifique as portas.");
+            }
         }
 
         async function atualizarTudo() {

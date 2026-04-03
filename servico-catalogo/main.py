@@ -15,7 +15,7 @@ app.add_middleware(
 def inicializar_banco():
     conn = sqlite3.connect('catalogo.db')
     cursor = conn.cursor()
-    # Cria a tabela de produtos se ela ainda não existir [cite: 350-353]
+    # Cria a tabela de produtos se ela ainda não existir 
     cursor.execute('''
         CREATE TABLE IF NOT EXISTS produtos (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -29,7 +29,7 @@ def inicializar_banco():
 # Chama a função ao iniciar o script
 inicializar_banco()
 
-# Função auxiliar para conectar apenas ao banco DESTE serviço [cite: 187, 279]
+# Função auxiliar para conectar apenas ao banco DESTE serviço 
 def conectar_banco():
     conn = sqlite3.connect('catalogo.db')
     conn.row_factory = sqlite3.Row # Permite acessar colunas pelo nome
@@ -39,7 +39,7 @@ class Produto(BaseModel):
     nome: str
     preco: float
 
-# Endpoint para listar todos [cite: 351]
+# Endpoint para listar todos 
 @app.get("/products")
 def listar_produtos():
     conn = conectar_banco()
@@ -49,7 +49,7 @@ def listar_produtos():
     conn.close()
     return {"produtos": [dict(p) for p in produtos]}
 
-# Endpoint para o Serviço de Pedidos consultar [cite: 352, 404]
+# Endpoint para o Serviço de Pedidos consultar 
 @app.get("/products/{id}")
 def obter_produto(id: int):
     conn = conectar_banco()
@@ -63,7 +63,7 @@ def obter_produto(id: int):
         
     return dict(produto)
 
-# Endpoint para cadastrar (necessário para a demonstração) [cite: 353, 486]
+# Endpoint para cadastrar 
 @app.post("/products")
 def cadastrar_produto(produto: Produto):
     conn = conectar_banco()

@@ -17,7 +17,7 @@ app.add_middleware(
 class Pagamento(BaseModel):
     valor: float
 
-# --- BANCO DE DADOS (Diferencial de Organização) ---
+# --- BANCO DE DADOS ---
 def inicializar_banco():
     conn = sqlite3.connect('pagamento.db')
     cursor = conn.cursor()
@@ -35,26 +35,24 @@ def inicializar_banco():
 
 inicializar_banco()
 
-# --- ENDPOINT EXIGIDO PELO PROFESSOR ---
 @app.post("/payments")
 def processar_pagamento(pagamento: Pagamento):
     # Simulação: 80% de chance de aprovação
     status = "APROVADO" if random.random() < 0.8 else "RECUSADO"
     
-    # SALVANDO NO BANCO LOCAL (Persistência do Microsserviço)
+    # SALVANDO NO BANCO
     conn = sqlite3.connect('pagamento.db')
     cursor = conn.cursor()
     cursor.execute("INSERT INTO pagamentos (valor, status) VALUES (?, ?)", (pagamento.valor, status))
     conn.commit()
     conn.close()
     
-    # Retorno exatamente como o documento pede
     return {
         "status": status,
         "valor_processado": pagamento.valor
     }
 
-# --- EXTRA: Para seu Dashboard ver os pagamentos ---
+# --- ver os pagamentos no dashboard ---
 @app.get("/payments")
 def listar_pagamentos():
     conn = sqlite3.connect('pagamento.db')

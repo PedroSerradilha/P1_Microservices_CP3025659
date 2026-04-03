@@ -17,7 +17,7 @@ app.add_middleware(
 def inicializar_banco():
     conn = sqlite3.connect('pedidos.db')
     cursor = conn.cursor()
-    # Tabela para armazenar o histórico de compras [cite: 160, 168]
+    # Tabela para armazenar o histórico de compras 
     cursor.execute('''
         CREATE TABLE IF NOT EXISTS pedidos (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -33,7 +33,7 @@ def inicializar_banco():
 
 inicializar_banco()
 
-# --- MODELOS DE DADOS (CONTRATOS) ---
+# --- MODELOS DE DADOS ---
 class ItemPedido(BaseModel):
     produto_id: int
     quantidade: int
@@ -42,17 +42,15 @@ class NovoPedido(BaseModel):
     usuario_id: int
     item: ItemPedido
 
-# --- LÓGICA DE ORQUESTRAÇÃO (O CORAÇÃO DO PROJETO) ---
-
 @app.post("/orders")
 async def criar_pedido(pedido: NovoPedido):
-    # 1. Validar se o Usuário existe (Chama porta 8002) [cite: 123, 157]
+    # 1. Validar se o Usuário existe (Chama porta 8002) 
     async with httpx.AsyncClient() as client:
         resp_usuario = await client.get(f"http://127.0.0.1:8002/users/{pedido.usuario_id}")
         if resp_usuario.status_code != 200:
             raise HTTPException(status_code=404, detail="Usuário não encontrado para iniciar pedido.")
 
-        # 2. Buscar preço no Catálogo (Chama porta 8001) [cite: 124, 158]
+        # 2. Buscar preço no Catálogo (Chama porta 8001) 
         resp_catalogo = await client.get(f"http://127.0.0.1:8001/products/{pedido.item.produto_id}")
         if resp_catalogo.status_code != 200:
             raise HTTPException(status_code=404, detail="Produto não existe no catálogo.")
@@ -70,17 +68,13 @@ async def criar_pedido(pedido: NovoPedido):
 
         # REGRA DE NEGÓCIO: Validar se a quantidade solicitada existe 
         if dados_estoque['quantidade'] < pedido.item.quantidade:
-            # Retorna o erro 400 com a mensagem exata que você pediu
+            # Retorna o erro 400 se não tiver a qtd desejada no estoque
             raise HTTPException(
                 status_code=400, 
                 detail=f"Não possui a quantidade desejada no estoque. Disponível: {dados_estoque['quantidade']}"
             )
         
-        if dados_estoque['quantidade'] < pedido.item.quantidade:
-            # CENÁRIO DE FALHA CONTROLADA: Estoque insuficiente [cite: 133, 245-248]
-            raise HTTPException(status_code=400, detail="Estoque insuficiente para este produto.")
-
-        # 4. Registrar pedido como 'CRIADO' no banco local [cite: 126, 160]
+        # 4. Registrar pedido como 'CRIADO' no banco 
         conn = sqlite3.connect('pedidos.db')
         cursor = conn.cursor()
         cursor.execute(
@@ -90,13 +84,12 @@ async def criar_pedido(pedido: NovoPedido):
         pedido_id = cursor.lastrowid
         conn.commit()
 
-        # 5. Solicitar Pagamento (Chama porta 8004) [cite: 127, 161]
         resp_pagamento = await client.post("http://127.0.0.1:8004/payments", json={"valor": valor_total})
-        resultado_pagamento = resp_pagamento.json()['status'] # APROVADO ou RECUSADO [cite: 139, 163]
+        resultado_pagamento = resp_pagamento.json()['status'] # APROVADO ou RECUSADO 
 
-        # 6. Atualizar status final e dar baixa no estoque se aprovado [cite: 128, 164-165]
+        # 6. Atualizar status final e dar baixa no estoque se aprovado 
         if resultado_pagamento == "APROVADO":
-            # Dá baixa no estoque via PUT [cite: 132]
+            # Dá baixa no estoque via PUT 
             await client.put(f"http://127.0.0.1:8003/inventory/{pedido.item.produto_id}", 
                              json={"quantidade": pedido.item.quantidade})
             status_final = "PAGO"
@@ -114,7 +107,7 @@ async def criar_pedido(pedido: NovoPedido):
             "mensagem": "Fluxo de orquestração finalizado com sucesso!"
         }
     
-    # --- NOVO ENDPOINT: LISTAR TODOS OS PEDIDOS ---
+    # --- LISTAR TODOS OS PEDIDOS ---
 @app.get("/orders")
 def listar_pedidos():
     conn = sqlite3.connect('pedidos.db')
@@ -126,7 +119,7 @@ def listar_pedidos():
     conn.close()
     return {"pedidos": [dict(p) for p in pedidos]}
 
-# --- NOVO ENDPOINT: CONSULTAR PEDIDO ESPECÍFICO ---
+# --- CONSULTAR PEDIDO ESPECÍFICO ---
 @app.get("/orders/{id}")
 def obter_pedido_por_id(id: int):
     conn = sqlite3.connect('pedidos.db')

@@ -12,12 +12,12 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# --- 1. CONFIGURAÇÃO DO BANCO DE DADOS (ISOLAMENTO ABSOLUTO) ---
+# --- 1. CONFIGURAÇÃO DO BANCO DE DADOS ---
 # Função para garantir que o banco estoque.db e a tabela existam ao iniciar
 def inicializar_banco():
     conn = sqlite3.connect('estoque.db')
     cursor = conn.cursor()
-    # A tabela guarda apenas o ID do produto e a quantidade disponível [cite: 168-169]
+    # A tabela guarda apenas o ID do produto e a quantidade disponível 
     cursor.execute('''
         CREATE TABLE IF NOT EXISTS estoque (
             produto_id INTEGER PRIMARY KEY,
@@ -30,7 +30,7 @@ def inicializar_banco():
 # Inicializa o banco assim que o serviço rodar na porta 8003
 inicializar_banco()
 
-# --- 2. MODELOS DE DADOS (CONTRATOS DA API) ---
+# --- 2. MODELOS DE DADOS ---
 # Modelo para o JSON de entrada no cadastro (Thunder Client)
 class CadastroEstoque(BaseModel):
     produto_id: int
@@ -40,10 +40,10 @@ class CadastroEstoque(BaseModel):
 class AtualizacaoEstoque(BaseModel):
     quantidade: int
 
-# --- 3. ENDPOINTS (OPERAÇÕES DE ESTOQUE) ---
+# --- 3. ENDPOINTS ---
 
 # POST /inventory: Cadastra ou abastece o saldo inicial
-# Use este no Thunder Client (Aba Body -> JSON) para o Produto 1
+# Use este no Thunder Client para o Produto 1
 @app.post("/inventory")
 def adicionar_estoque(dados: CadastroEstoque):
     conn = sqlite3.connect('estoque.db')
@@ -71,7 +71,7 @@ def adicionar_estoque(dados: CadastroEstoque):
     return {"mensagem": mensagem}
 
 # GET /inventory/{produto_id}: Consultar saldo disponível
-# O Serviço de Pedidos chamará este endpoint ANTES de criar o pedido [cite: 125, 159]
+# O Serviço de Pedidos chamará este endpoint ANTES de criar o pedido 
 @app.get("/inventory/{produto_id}")
 def consultar_estoque(produto_id: int):
     conn = sqlite3.connect('estoque.db')
@@ -81,13 +81,13 @@ def consultar_estoque(produto_id: int):
     conn.close()
     
     if not item:
-        # Erro 404 se o produto não foi "abastecido" antes [cite: 248]
+        # Erro 404 se o produto não foi "abastecido" antes 
         raise HTTPException(status_code=404, detail="Produto não encontrado no estoque")
     
     return {"produto_id": item[0], "quantidade": item[1]}
 
 # PUT /inventory/{produto_id}: Dar baixa no estoque (Pós-pagamento)
-# O Serviço de Pedidos chamará este endpoint se o pagamento for APROVADO [cite: 132, 165]
+# O Serviço de Pedidos chamará este endpoint se o pagamento for APROVADO 
 @app.put("/inventory/{produto_id}")
 def baixar_estoque(produto_id: int, dados: AtualizacaoEstoque):
     conn = sqlite3.connect('estoque.db')
@@ -102,7 +102,7 @@ def baixar_estoque(produto_id: int, dados: AtualizacaoEstoque):
     
     quantidade_atual = resultado[0]
     
-    # REGRA CRÍTICA: Não permitir pedidos com quantidade superior ao estoque [cite: 133]
+    # REGRA: Não permitir pedidos com quantidade superior ao estoque 
     if quantidade_atual < dados.quantidade:
         conn.close()
         raise HTTPException(status_code=400, detail="Estoque insuficiente para concluir a baixa")

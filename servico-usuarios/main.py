@@ -12,12 +12,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# --- CONFIGURAÇÃO DO BANCO DE DADOS (ISOLAMENTO ABSOLUTO) ---
-# Seguindo a regra de ouro: cada serviço cuida apenas do seu banco [cite: 35, 187, 415]
+# --- CONFIGURAÇÃO DO BANCO DE DADOS ---
 def inicializar_banco():
     conn = sqlite3.connect('usuarios.db')
     cursor = conn.cursor()
-    # Tabela simples para gestão de identidade do cliente [cite: 66, 194]
+    # Tabela com dados do cliente
     cursor.execute('''
         CREATE TABLE IF NOT EXISTS usuarios (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -28,18 +27,17 @@ def inicializar_banco():
     conn.commit()
     conn.close()
 
-# Inicializa o banco assim que o serviço sobe na porta 8002 [cite: 40, 286]
+# Inicializa o banco assim que o serviço sobe na porta 8002 
 inicializar_banco()
 
-# --- MODELOS DE DADOS (CONTRATOS REST) ---
+# --- MODELOS DE DADOS ---
 class Usuario(BaseModel):
     nome: str
     email: str
 
-# --- ENDPOINTS (OPERAÇÕES DO SERVIÇO) ---
+# --- ENDPOINTS ---
 
-# POST /users: Cadastrar um novo usuário [cite: 64, 197, 360]
-# Necessário para o "Cenário 1" da demonstração prática 
+# POST /users: Cadastrar um novo usuário 
 @app.post("/users")
 def cadastrar_usuario(usuario: Usuario):
     try:
@@ -54,8 +52,8 @@ def cadastrar_usuario(usuario: Usuario):
         # Erro caso o e-mail já esteja cadastrado
         raise HTTPException(status_code=400, detail="E-mail já cadastrado.")
 
-# GET /users/{id}: Buscar usuário por ID [cite: 65, 197, 361]
-# O Serviço de Pedidos chamará este endpoint para validar o cliente [cite: 82, 370]
+# GET /users/{id}: Buscar usuário por ID 
+# O Serviço de Pedidos chamará este endpoint para validar o cliente 
 @app.get("/users/{id}")
 def buscar_usuario(id: int):
     conn = sqlite3.connect('usuarios.db')
@@ -65,12 +63,11 @@ def buscar_usuario(id: int):
     conn.close()
     
     if not usuario:
-        # Retorno adequado de erro via API se o usuário não existir [cite: 152, 494]
         raise HTTPException(status_code=404, detail="Usuário não encontrado.")
     
     return {"id": usuario[0], "nome": usuario[1], "email": usuario[2]}
 
-# --- NOVO ENDPOINT PARA LISTAR TODOS (PARA TESTE NO NAVEGADOR) ---
+# --- ENDPOINT PARA LISTAR TODOS (DASHBOARD) ---
 @app.get("/users")
 def listar_todos_usuarios():
     conn = sqlite3.connect('usuarios.db')
